@@ -1,0 +1,51 @@
+---
+description: Django REST API design patterns and conventions
+alwaysApply: true
+---
+
+# API Patterns
+
+## Endpoint Design
+- Use plural nouns for resources (`/artworks/`, `/artists/`)
+- Version APIs explicitly (`/api/v1/`)
+- Return appropriate HTTP status codes
+
+```python
+# ✅ GOOD
+class ArtworkViewSet(viewsets.ModelViewSet):
+    queryset = Artwork.objects.all()
+    serializer_class = ArtworkSerializer
+    
+    def create(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+# ❌ BAD - generic exception handling
+def create(self, request):
+    try:
+        # ... logic
+        return Response(data)
+    except Exception:
+        return Response({'error': 'Failed'})
+```
+
+## Serializers
+- Validate data at serializer level
+- Use `read_only=True` for computed fields
+- Define explicit fields (avoid `fields = '__all__'`)
+
+## Error Handling
+- Return structured error responses
+- Include field-level validation errors
+- Use appropriate status codes (400, 404, 500)
+
+```python
+# ✅ GOOD
+{
+    "error": "Validation failed",
+    "details": {"price": ["Must be positive"]},
+    "code": "VALIDATION_ERROR"
+}
+```

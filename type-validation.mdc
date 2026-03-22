@@ -1,0 +1,70 @@
+---
+description: Python type hints and data validation standards
+alwaysApply: true
+---
+
+# Type Hints & Validation
+
+## Type Annotations
+- Always annotate function signatures
+- Use `Optional[T]` for nullable values
+- Import from `typing` or `collections.abc`
+
+```python
+from typing import Optional, List, Dict
+from decimal import Decimal
+
+# ✅ GOOD
+def calculate_price(
+    base: Decimal,
+    currency: str,
+    discount: Optional[Decimal] = None
+) -> Decimal:
+    if discount:
+        return base - discount
+    return base
+
+# ❌ BAD - no type hints
+def calculate_price(base, currency, discount=None):
+    if discount:
+        return base - discount
+    return base
+```
+
+## Pydantic Models
+- Use for data validation and serialization
+- Define constraints with Field()
+- Leverage validators for complex logic
+
+```python
+from pydantic import BaseModel, Field, validator
+
+# ✅ GOOD
+class ArtworkData(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+    price: Decimal = Field(gt=0)
+    year: Optional[int] = Field(None, ge=1000, le=9999)
+    
+    @validator('year')
+    def validate_year(cls, v):
+        if v and v > datetime.now().year:
+            raise ValueError('Year cannot be in future')
+        return v
+```
+
+## Dataclasses
+- Use for simple data containers
+- Add `frozen=True` for immutability when appropriate
+- Use `field(default_factory=...)` for mutable defaults
+
+```python
+from dataclasses import dataclass, field
+
+# ✅ GOOD
+@dataclass(frozen=True)
+class PhysicalSize:
+    width: float
+    height: float
+    unit: str
+    depth: Optional[float] = None
+```

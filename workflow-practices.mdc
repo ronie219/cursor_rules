@@ -1,0 +1,31 @@
+---
+description: Development workflow and testing practices
+alwaysApply: true
+---
+
+# Development Workflow
+
+## Planning Before Implementation
+- **Always describe your approach first and wait for approval before writing code**
+- Ask clarifying questions if requirements are ambiguous or unclear
+- Don't assume - verify intent before proceeding
+
+## Task Breakdown
+- If a task requires changes to **more than 3 files**, stop and break it into smaller tasks first
+- Plan the breakdown and get approval before proceeding
+- This ensures changes are manageable and reviewable
+
+## Post-Implementation Review
+- After writing code, list what could break
+- Suggest specific tests to cover potential failure cases
+- Identify edge cases and error conditions
+
+## Bug Fixing Process
+- When fixing a bug, **always start by writing a test that reproduces it**
+- Fix the code until the test passes
+- Keeps the reproducing test as regression protection
+
+## Self-Improvement
+- Every time the user corrects a mistake, add a new rule to this file or create a specific rule
+- This ensures the same mistake never happens again
+- Rules should be specific and actionable

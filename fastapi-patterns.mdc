@@ -1,0 +1,192 @@
+---
+description: FastAPI best practices and patterns
+alwaysApply: true
+---
+
+# FastAPI Best Practices
+
+## Route Organization
+- Use `APIRouter` for route grouping
+- Organize routes by domain/resource
+- Use dependency injection for shared logic
+
+```python
+from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List
+
+# ✅ GOOD
+router = APIRouter(prefix="/api/v1/auctions", tags=["auctions"])
+
+@router.get("/", response_model=List[AuctionResponse])
+async def list_auctions(
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db)
+):
+    return db.query(Auction).offset(skip).limit(limit).all()
+
+# ❌ BAD - no router, no dependencies
+@app.get("/auctions")
+async def list_auctions():
+    return []
+```
+
+## Request/Response Models
+- Always use Pydantic models for request/response
+- Use `response_model` in decorators
+- Separate request/response schemas
+
+```python
+from pydantic import BaseModel, Field
+from typing import Optional
+
+# ✅ GOOD
+class AuctionCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=255)
+    starting_price: float = Field(gt=0)
+    end_date: Optional[datetime] = None
+
+class AuctionResponse(BaseModel):
+    id: int
+    title: str
+    starting_price: float
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+@router.post("/", response_model=AuctionResponse, status_code=status.HTTP_201_CREATED)
+async def create_auction(auction: AuctionCreate, db: Session = Depends(get_db)):
+    db_auction = Auction(**auction.dict())
+    db.add(db_auction)
+    db.commit()
+    return db_auction
+```
+
+## Dependency Injection
+- Use `Depends()` for reusable dependencies
+- Create dependency functions for auth, DB sessions, etc.
+- Chain dependencies when needed
+
+```python
+from fastapi import Depends, Header, HTTPException, status
+
+# ✅ GOOD
+async def get_current_user(authorization: str = Header(...)) -> User:
+    token = authorization.replace("Bearer ", "")
+    user = verify_token(token)
+    if not user:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
+    return user
+
+async def get_db() -> Session:
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+@router.get("/me")
+async def get_profile(user: User = Depends(get_current_user)):
+    return user
+```
+
+## Error Handling
+- Use `HTTPException` for API errors
+- Return consistent error response format
+- Set up exception handlers for global error handling
+
+```python
+from fastapi import HTTPException, status
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+
+# ✅ GOOD
+@router.get("/{auction_id}")
+async def get_auction(auction_id: int, db: Session = Depends(get_db)):
+    auction = db.query(Auction).filter(Auction.id == auction_id).first()
+    if not auction:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Auction {auction_id} not found"
+        )
+    return auction
+
+# Global exception handler
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request, exc):
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={"detail": exc.errors(), "body": exc.body}
+    )
+```
+
+## Async/Await
+- Use async functions for I/O operations
+- Use `await` for database queries, HTTP calls
+- Don't use async for CPU-bound operations
+
+```python
+import httpx
+from sqlalchemy.ext.asyncio import AsyncSession
+
+# ✅ GOOD
+@router.get("/external-data")
+async def fetch_external_data():
+    async with httpx.AsyncClient() as client:
+        response = await client.get("https://api.example.com/data")
+        return response.json()
+
+# ❌ BAD - blocking I/O in async function
+@router.get("/external-data")
+async def fetch_external_data():
+    response = requests.get("https://api.example.com/data")  # Blocking!
+    return response.json()
+```
+
+## Query Parameters & Validation
+- Use Pydantic models for complex query params
+- Use `Query()` for validation and documentation
+- Provide defaults and constraints
+
+```python
+from fastapi import Query
+from typing import Optional
+from datetime import datetime
+
+# ✅ GOOD
+@router.get("/search")
+async def search_auctions(
+    q: str = Query(..., min_length=1, description="Search query"),
+    min_price: Optional[float] = Query(None, ge=0),
+    max_price: Optional[float] = Query(None, gt=0),
+    limit: int = Query(20, ge=1, le=100)
+):
+    # Search logic
+    pass
+```
+
+## Background Tasks
+- Use `BackgroundTasks` for non-critical operations
+- Don't use for operations that affect response
+
+```python
+from fastapi import BackgroundTasks
+
+# ✅ GOOD
+@router.post("/{auction_id}/bid")
+async def place_bid(
+    auction_id: int,
+    bid: BidCreate,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)
+):
+    # Create bid synchronously
+    db_bid = Bid(**bid.dict(), auction_id=auction_id)
+    db.add(db_bid)
+    db.commit()
+    
+    # Send notification asynchronously
+    background_tasks.add_task(send_notification, auction_id)
+    return db_bid
+```

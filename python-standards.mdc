@@ -1,0 +1,42 @@
+---
+description: Core Python coding standards and conventions
+alwaysApply: true
+---
+
+# Python Standards
+
+## Code Quality
+- Write concise, production-ready Python code only
+- No tests, documentation files, or markdown unless explicitly requested
+- No explanatory comments unless code is complex
+- Follow PEP 8, use type hints for function signatures
+- Prefer stdlib over dependencies when practical
+
+## Code Style
+- Use clear variable names (balance brevity with clarity)
+- List comprehensions over loops where readable
+- Context managers for resources
+- Early returns to reduce nesting
+- Dataclasses/Pydantic for structured data
+
+## What to Avoid
+- Don't create separate test files
+- Don't generate README/docs
+- Don't add verbose docstrings (brief ones OK for public APIs)
+- Don't suggest "you could also..." alternatives unless asked
+- Don't repeat working code back to me
+
+## Response Format
+- For new features: provide just the code
+- For fixes: show only the changed section
+- For questions: brief, direct answers
+- Ask clarifying questions only when truly ambiguous
+
+## Assume I know
+- Python basics and standard library
+- Common patterns (decorators, generators, context managers)
+- When to use async/await
+- Basic error handling
+
+Focus on solving the problem efficiently. Be direct.
+Use your full reasoning capability but express solutions concisely.
